@@ -70,7 +70,7 @@ body {
 
 .dashboard {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 14px;
   margin-bottom: 25px;
 }
@@ -98,11 +98,7 @@ body {
   border-color: #16a36a;
 }
 
-.stat-card.warning {
-  border-color: #e5aa21;
-}
-
-.stat-card.urgent {
+.stat-card.remove {
   border-color: #e46a31;
 }
 
@@ -198,12 +194,7 @@ tr:hover td {
   color: #12844e;
 }
 
-.status-WARNING {
-  background: #fff3ce;
-  color: #9a6b00;
-}
-
-.status-URGENT {
+.status-REMOVE {
   background: #ffe5d7;
   color: #b94d18;
 }
@@ -242,10 +233,6 @@ footer p {
 @media (max-width: 750px) {
   .dashboard {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .stat-card:last-child {
-    grid-column: span 2;
   }
 
   .container {
@@ -355,15 +342,19 @@ footer p {
 
 .footer-wa { color: inherit; font-weight: 700; }
 
-/* ---------- WELCOME POPUP ---------- */
-.welcome-box { text-align: center; }
-.welcome-emoji { font-size: 40px; margin-bottom: 6px; }
-.welcome-continue {
-  display: block; width: 100%; margin-top: 12px;
-  padding: 12px; border: none; border-radius: 8px;
-  font-weight: 700; font-size: 14px; cursor: pointer;
-}
-
 @media (max-width: 550px) {
   .hero h1 { font-size: 22px; }
 }
+
+.edit-btn {
+  background: #fff7e6;
+  color: #9a6b00;
+  border: 1px solid #e5aa21;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-left: 6px;
+}
+.edit-btn:hover { background: #e5aa21; color: white; }

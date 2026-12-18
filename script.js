@@ -18,19 +18,6 @@ function setupBranding() {
     a.href = waUrl;
   });
 
-  // Welcome popup: ek session e ekbar
-  let seen = false;
-  try { seen = sessionStorage.getItem("amzWelcomeSeen") === "1"; } catch {}
-
-  if (!seen) {
-    const modal = document.getElementById("welcomeModal");
-    if (modal) modal.hidden = false;
-  }
-
-  document.getElementById("welcomeClose")?.addEventListener("click", () => {
-    document.getElementById("welcomeModal").hidden = true;
-    try { sessionStorage.setItem("amzWelcomeSeen", "1"); } catch {}
-  });
 }
 
 // ---- DONE / ARCHIVE (Google Sheet e save hoy, shob device e same) ----
@@ -122,6 +109,90 @@ async function setDone(item, isDone, auth) {
   }
 }
 
+// ---- EXPIRY DATE EDIT ----
+function toInputDate(value) {
+  // "2026-12-31", "2026-12-31T..." ba Date object -> yyyy-mm-dd
+  if (!value) return "";
+  const str = String(value);
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const d = new Date(str);
+  if (isNaN(d)) return "";
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+function askEditDate(item) {
+  return new Promise(resolve => {
+    const modal = document.getElementById("editModal");
+    const dateEl = document.getElementById("editDate");
+    const errEl = document.getElementById("editError");
+
+    document.getElementById("editText").textContent =
+      "Barcode: " + item.barcode + "  |  Ager Expiry: " + item.expiry;
+
+    dateEl.value = toInputDate(item.expiry);
+    errEl.hidden = true;
+    modal.hidden = false;
+    dateEl.focus();
+
+    const close = result => {
+      modal.hidden = true;
+      document.getElementById("editYes").onclick = null;
+      document.getElementById("editNo").onclick = null;
+      resolve(result);
+    };
+
+    document.getElementById("editYes").onclick = () => {
+      const expiry = dateEl.value;
+
+      if (!expiry) {
+        errEl.textContent = "Notun expiry date dao.";
+        errEl.hidden = false;
+        return;
+      }
+
+      close({ expiry });
+    };
+
+    document.getElementById("editNo").onclick = () => close(null);
+  });
+}
+
+async function updateExpiry(item, data) {
+  const error = document.getElementById("error");
+  if (error) error.hidden = true;
+
+  if (!item.row) {
+    if (error) {
+      error.textContent = "Server purano version. Apps Script New version e Deploy koro, tarpor Refresh koro.";
+      error.hidden = false;
+    }
+    return;
+  }
+
+  try {
+    const result = await jsonp({
+      action: "updateExpiry",
+      row: item.row,
+      barcode: item.barcode,
+      expiry: data.expiry
+    });
+    if (!result.success) throw new Error(result.message);
+
+    if (result.message !== "Updated") {
+      throw new Error("Server e save hoyni. Apps Script e updateExpiry action add kore New version e Deploy korte hobe.");
+    }
+
+    // Remove date / days left / status server theke notun kore ashbe
+    await loadData();
+  } catch (err) {
+    if (error) {
+      error.textContent = err.message;
+      error.hidden = false;
+    }
+  }
+}
+
 function jsonp(params) {
   return new Promise((resolve, reject) => {
     const callbackName = "amzCallback_" + Date.now();
@@ -170,7 +241,10 @@ async function loadData() {
       throw new Error(result.message || "Unable to load data.");
     }
 
-    allItems = result.items || [];
+    allItems = (result.items || []).map(item => {
+      item.status = getStatus(item);
+      return item;
+    });
 
     updateDashboard();
     renderTable();
@@ -187,14 +261,21 @@ async function loadData() {
   }
 }
 
+// Sudhu 3 ta status: SAFE, REMOVE (1 din ba tar kom baki), OVERDUE
+function getStatus(item) {
+  const d = Number(item.daysLeft);
+  if (item.status === "OVERDUE" || d < 0) return "OVERDUE";
+  if (d <= 1) return "REMOVE";
+  return "SAFE";
+}
+
 function updateDashboard() {
   const active = allItems.filter(i => !i.done);
   const count = s => active.filter(i => i.status === s).length;
 
   document.getElementById("total").textContent = active.length;
   document.getElementById("safe").textContent = count("SAFE");
-  document.getElementById("warning").textContent = count("WARNING");
-  document.getElementById("urgent").textContent = count("URGENT");
+  document.getElementById("remove").textContent = count("REMOVE");
   document.getElementById("overdue").textContent = count("OVERDUE");
 }
 
@@ -267,6 +348,19 @@ function renderTable() {
       setDone(item, !isDone, auth);
     };
     actionCell.appendChild(btn);
+
+    if (!isDone) {
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "edit-btn";
+      editBtn.textContent = "✎ Edit Date";
+      editBtn.onclick = async () => {
+        const data = await askEditDate(item);
+        if (!data) return;
+        updateExpiry(item, data);
+      };
+      actionCell.appendChild(editBtn);
+    }
     tr.appendChild(actionCell);
 
     tbody.appendChild(tr);

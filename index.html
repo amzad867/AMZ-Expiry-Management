@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#00aab9">
   <title>AMZ Expiry Management</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 
   <style>
     [hidden] {
@@ -138,13 +138,9 @@
       <span>Safe</span>
       <strong id="safe">0</strong>
     </div>
-    <div class="stat-card warning">
-      <span>Warning</span>
-      <strong id="warning">0</strong>
-    </div>
-    <div class="stat-card urgent">
-      <span>Urgent</span>
-      <strong id="urgent">0</strong>
+    <div class="stat-card remove">
+      <span>Remove (1 Day)</span>
+      <strong id="remove">0</strong>
     </div>
     <div class="stat-card overdue">
       <span>Overdue</span>
@@ -253,8 +249,7 @@
       <select id="statusFilter" onchange="renderTable()">
         <option value="ALL">All Status</option>
         <option value="SAFE">Safe</option>
-        <option value="WARNING">Warning</option>
-        <option value="URGENT">Urgent</option>
+        <option value="REMOVE">Remove (1 Day)</option>
         <option value="OVERDUE">Overdue</option>
       </select>
     </div>
@@ -308,7 +303,20 @@
   }
 </script>
 
-<script src="script.js?v=5"></script>
+<script src="script.js?v=6"></script>
+
+<div id="editModal" class="modal-overlay" hidden>
+  <div class="modal-box">
+    <h3>Expiry Date Change</h3>
+    <p id="editText"></p>
+    <input type="date" id="editDate" class="auth-input">
+    <p id="editError" class="auth-error" hidden></p>
+    <div class="modal-actions">
+      <button type="button" id="editNo" class="modal-cancel">Cancel</button>
+      <button type="button" id="editYes" class="modal-ok">Save Date</button>
+    </div>
+  </div>
+</div>
 
 <div id="confirmModal" class="modal-overlay" hidden>
   <div class="modal-box">
@@ -321,19 +329,6 @@
       <button type="button" id="confirmNo" class="modal-cancel">Cancel</button>
       <button type="button" id="confirmYes" class="modal-ok">Yes, Done</button>
     </div>
-  </div>
-</div>
-
-<div id="welcomeModal" class="modal-overlay" hidden>
-  <div class="modal-box welcome-box">
-    <div class="welcome-emoji">👋</div>
-    <h3>Welcome!</h3>
-    <p>This system was built by <strong class="dev-name"></strong>.<br>
-       Any question or help? Message me on WhatsApp.</p>
-    <a class="wa-btn wa-link" target="_blank" rel="noopener">
-      <span>💬</span> Chat on WhatsApp
-    </a>
-    <button type="button" id="welcomeClose" class="modal-ok welcome-continue">Continue</button>
   </div>
 </div>
 
